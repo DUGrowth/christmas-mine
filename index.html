@@ -12,7 +12,7 @@ input{width:100%;font:bold min(6vw,25px) monospace;text-align:center;padding:12p
 #again{background:transparent;border:none;color:#c6e3ff;text-decoration:underline;margin-top:10px}
 .sr{position:absolute;clip-path:inset(100%);width:1px;height:1px;overflow:hidden}
 main{container-type:inline-size}
-#intro{position:absolute;inset:28% 0 0;text-align:center;padding:0 6%;font-size:4.25cqw;line-height:1.28;background:linear-gradient(#07122ac9,#090f21d9),var(--rock) center bottom/300% 300%;border:1.6cqw ridge #b66c36;box-shadow:inset 0 0 0 .55cqw #361c16,inset 0 0 7cqw #030711}
+#intro{position:absolute;inset:28% 0 0;text-align:center;padding:0 6%;font-size:4.25cqw;line-height:1.28;background:linear-gradient(#07122ac9,#090f21d9),var(--rock,linear-gradient(#194571,#101e33)) center bottom/300% 300%;border:1.6cqw ridge #b66c36;box-shadow:inset 0 0 0 .55cqw #361c16,inset 0 0 7cqw #030711}
 #intro h2{font:900 6.5cqw monospace;color:#ffde68;text-shadow:0 .7cqw #823e26;margin:4cqw 0 3cqw}
 #intro ol{margin:0;padding:0;text-align:left;list-style:none}
 #intro li{display:flex;align-items:center;gap:4cqw;min-height:17cqw;border-top:.4cqw solid #ffffff36;text-shadow:0 2px 2px #020317}
@@ -45,7 +45,7 @@ async function startGame(){
  try{
  const raw=Uint8Array.from(atob(location.hash.slice(1).replaceAll('-','+').replaceAll('_','/')),c=>c.charCodeAt(0))
  const key=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt'])
- const box=Uint8Array.from(atob('3H5m7q5eUA30mYuCn/g4jWbH270moF1I8jrVVnQzMhSaxxPY937GmkbKGBYXo3jJwhn2x/oL9f8Z9mWCpDTMXe0mQNtKYkrrwSul4sc='),c=>c.charCodeAt(0))
+ const box=Uint8Array.from(atob('KU5N0Gv1+r4V9z+1nMpYK79uyCYY1zKaOH6OSXvQkKocu29MdxPltvdQ5Tv1dxM82GXy0mF1+dacVhH+TMgTqlOMms0yplzyOee7a40='),c=>c.charCodeAt(0))
  const data=await crypto.subtle.decrypt({name:'AES-GCM',iv:box.slice(0,12)},key,box.slice(12))
  const [code,recipient,senders]=JSON.parse(new TextDecoder().decode(data))
  document.title=recipient+'’s Christmas Mine'
@@ -131,7 +131,7 @@ function miner(x,y,t){
 let seed=567
 function rand(){seed=seed*16807%2147483647;return seed/2147483647}
 function sky(){
- ctx.drawImage(village,0,0,432,168)
+ if(village.naturalWidth)ctx.drawImage(village,0,0,432,168);else rect(0,0,432,168,'#163763')
  rect(0,168,432,46,'#101829')
  rect(0,168,432,2,'#f6c676');rect(0,170,432,3,'#743819')
  rect(0,210,432,4,'#492622');rect(0,210,432,1,'#e8a259')
@@ -191,7 +191,7 @@ function tile(i,t){
  ctx.translate(cx,cy)
  ctx.scale(rand()<.5?-1:1,1)
  if(layer)ctx.rotate(Math.floor(rand()*4)*Math.PI/2)
- ctx.drawImage(atlas,variant*size+4,layer*size+4,size-8,size-8,-24,-24,48,48)
+ if(!atlas.naturalWidth)rect(-24,-24,48,48,['#9d5937','#626879','#293556'][layer]);else ctx.drawImage(atlas,variant*size+4,layer*size+4,size-8,size-8,-24,-24,48,48)
  ctx.restore()
  if(!kind||kind==='gift'){
   rect(x,y,48,48,'#060519ce')
@@ -271,8 +271,11 @@ dialog.oncancel=e=>e.preventDefault()
 $('#again').onclick=()=>{dialog.close();reset();canvas.focus()}
 reset()
 $('#start').disabled=true
-Promise.all([atlas.decode(),village.decode()]).then(()=>{
- intro.style.setProperty('--rock','url('+atlas.src+')')
+Promise.race([
+ Promise.allSettled([atlas.decode(),village.decode()]),
+ new Promise(resolve=>setTimeout(resolve,3000))
+]).then(()=>{
+ if(atlas.naturalWidth)intro.style.setProperty('--rock','url('+atlas.src+')')
  $('#start').disabled=false
  requestAnimationFrame(draw)
 })

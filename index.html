@@ -1,0 +1,189 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow"><title>Christmas Mine</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse,#193959,#070e20 76%);color:#fff;font: bold 16px system-ui;display:grid;place-items:center;min-height:100svh}
+main{width:min(100vw,72svh,640px);position:relative;box-shadow:0 0 0 3px #375370,0 20px 90px #020718}
+canvas{display:block;width:100%;image-rendering:pixelated;touch-action:manipulation;cursor:crosshair}
+button,a{display:inline-block;color:#11213a;background:#ffdb63;border:0;border-bottom:4px solid #cb7425;font:inherit;padding:10px 14px;text-decoration:none;cursor:pointer}
+#sound{position:absolute;right:2%;top:1.3%;padding:5px 8px;font: bold 12px monospace;color:white;background:#142645;border:2px solid #45658c}
+dialog{color:#fff;background:#102340;border:4px solid #ffdb63;text-align:center;width:min(92vw,430px);padding:20px;box-shadow:0 0 0 6px #09142b}
+dialog::backdrop{background:#030923cc}h1{font:900 27px monospace;color:#ffdc66;margin:6px 0}p{margin:14px 0}
+input{width:100%;font:bold min(6vw,25px) monospace;text-align:center;padding:12px 0;background:#f0fffe;color:#112341;border:0;margin:0 0 15px}
+#again{background:transparent;border:none;color:#c6e3ff;text-decoration:underline;margin-top:10px}
+.sr{position:absolute;clip-path:inset(100%);width:1px;height:1px;overflow:hidden}
+</style>
+<main><canvas width="432" height="600" tabindex="0" aria-label="Christmas Mine. Use arrows to select a block and space to dig. Collect three stars and dig to the present."></canvas><button id="sound">Sound on</button><span class="sr" aria-live="polite" id="live"></span></main>
+<dialog><h1>Merry Christmas,<br><span id="name"></span>!</h1><p>With love from <span id="from"></span></p><p style="font-size:24px">£10 Roblox gift card</p>
+<input readonly aria-label="Gift card code"><button id="copy">Copy code</button> <a target="_blank" rel="noreferrer" href="https://www.roblox.com/redeem">Redeem at Roblox</a><br><button id="again">Play again</button></dialog>
+<script>
+const $=s=>document.querySelector(s),canvas=$('canvas'),ctx=canvas.getContext('2d'),dialog=$('dialog')
+
+async function startGame(){
+ try{
+ const raw=Uint8Array.from(atob(location.hash.slice(1).replaceAll('-','+').replaceAll('_','/')),c=>c.charCodeAt(0))
+ const key=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt'])
+ const box=Uint8Array.from(atob('8mWKKRBCoLetjOX1A7rgUGyM+mwOIaaPYAmEu11m5Be+d5/6hdAixdpEE0KbjalvmI4jUXmZ9IMK6TNlXUWOyDg4KocUYgcOZhdny2g='),c=>c.charCodeAt(0))
+ const data=await crypto.subtle.decrypt({name:'AES-GCM',iv:box.slice(0,12)},key,box.slice(12))
+ const [code,recipient,senders]=JSON.parse(new TextDecoder().decode(data))
+ document.title=recipient+'’s Christmas Mine'
+ $('#name').textContent=recipient
+ $('#from').textContent=senders
+ runGame(code,recipient)
+ }catch{
+ $('main').textContent='Scan the original Christmas QR code to play.'
+ }
+}
+addEventListener('hashchange',()=>location.reload())
+startGame()
+function runGame(code,recipient){
+const ink='#09162f',snow='#edffff',gold='#ffcf39'
+function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),w,h)}
+function label(s,y,size,c=snow,x=216){
+ ctx.fillStyle=c;ctx.textAlign='center';ctx.font='bold '+size+'px monospace';ctx.fillText(s,x,y)
+}
+const font={A:[14,17,31,17,17],C:[15,16,16,16,15],H:[17,17,31,17,17],R:[30,17,30,18,17],I:[31,4,4,4,31],S:[15,16,14,1,30],T:[31,4,4,4,4],M:[17,27,21,17,17],N:[17,25,21,19,17],E:[31,16,30,16,31]}
+function title(){
+ const s='CHRISTMAS MINE'
+ for(let pass=0;pass<3;pass++)[...s].forEach((a,i)=>font[a]?.forEach((row,j)=>{
+ for(let k=0;k<5;k++)if(row&(16>>k)){
+ let x=50+i*24+k*4,y=41+j*6
+ if(!pass)rect(x-2,y-2,9,14,ink)
+ else rect(x,y+(pass===1?4:0),5,6,pass===1?'#9f492a':['#fffed2','#ffed88','#ffda4e','#ffc33a','#ffae26'][j])
+ }
+ }))
+}
+function sprite(rows,x,y,s,palette){
+ rows.split('/').forEach((row,j)=>[...row].forEach((a,i)=>{if(palette[a])rect(x+i*s,y+j*s,s,s,palette[a])}))
+}
+function star(x,y,on=true){
+ sprite('....o..../...owo.../...oyo.../oooyyyooo/owyyyyyyo/.oyyyyyo./..oyyyo../.oyyoyyo./.oyo.oyo./.oo...oo.',x-13,y-15,3,on?{o:'#ab5217',w:snow,y:gold}:{o:'#7291b1',w:ink,y:ink})
+}
+function gift(x,y){
+ sprite('..yy...yy../.y..y.y..y./..yyyyyyy../rrrryyyrrrr/ppppyyypppp/.dddyyyddd./.rrryyyrrr./.rpryyyrrr./.rrryyyrrr./.dddaaaddd.',x-16,y-15,3,{y:gold,r:'#f52c46',p:'#ff8890',d:'#ac173c',a:'#ec9616'})
+}
+function miner(x,y){
+ sprite('......ww../...rrrww../..rrrrr.../.wwwwwww../.bbsssss../.bssksks../..sssss.../.rrrrrrr../.grggggg../.srgkkgs../..ggggg.../..bb.bb...',x-15,y-36,3,{w:snow,r:'#fa3940',b:'#512336',s:'#ffbd81',k:ink,g:'#1fcc90'})
+ sprite('..iii../...bii./..b..ii/.b....i/b......',x+7,y-24,3,{i:'#98f5ff',b:'#cd823c'})
+}
+let seed=567
+function rand(){seed=seed*16807%2147483647;return seed/2147483647}
+function tree(x,y,s){
+ rect(x-s,y-6*s,2*s,6*s,'#49263b')
+ for(let j=0;j<3;j++)for(let k=0;k<5+j;k++){
+ let r=(k+1)*s
+ rect(x-r,y+(j*4+k-15)*s,2*r,s,k<2?snow:k===2?'#9bd6ef':k===4+j?'#08334b':'#087569')
+ if(k>=3)rect(x-r+Math.floor(rand()*k*2)*s,y+(j*4+k-15)*s,s,s,[gold,'#ff505a','#77ffec'][k%3])
+ }
+}
+function sky(){
+ let g=ctx.createLinearGradient(0,0,0,168);g.addColorStop(0,'#081634');g.addColorStop(.52,'#214982');g.addColorStop(1,'#f69492');rect(0,0,432,170,g)
+ for(let n=0;n<85;n++)rect(rand()*432,rand()*112,2,2,snow)
+ for(let i=0;i<10;i++){let w=[6,10,14,16,16,16,16,14,10,6][i];rect(33-w,14+3*i,w*2,3,'#ffefba')}
+ for(let x=0;x<432;x+=4){
+ let d=Math.min(Math.abs(x-110),Math.abs(x-290),Math.abs(x-396))
+ let h=80+Math.floor(d/5)*3
+ rect(x,h,4,90,d<22?'#bddaf5':'#536d9e');rect(x,h+8+rand()*12,4,70,'#405887')
+ }
+ for(let x=0;x<432;x+=12)tree(x,167,1+Math.floor(rand()*2))
+ rect(300,115,75,47,'#492033');for(let i=0;i<6;i++)rect(300,122+6*i,75,4,'#99472e')
+ rect(352,92,11,24,'#823843')
+ for(let i=0;i<10;i++){rect(318-i*3,94+3*i,39+i*6,5,'#9f2139');rect(315-i*3,90+3*i,45+i*6,4,snow)}
+ for(let x of [308,352])for(let j of [133,141])for(let k of [0,8])rect(x+k,j,6,6,'#ffdf63')
+ rect(330,132,15,29,'#4e2433');rect(333,135,9,10,'#ffab37')
+ tree(80,164,4);tree(28,165,6);tree(411,164,5);tree(272,165,3)
+ rect(0,160,432,10,snow)
+ rect(0,168,432,46,ink)
+ label((recipient.toUpperCase()+'’S').split('').join(' '),29,16);title()
+}
+let cells,stars,count,focus,hover,player,parts,msg,until,won,audio,sound=true
+const pos=i=>[24+i%9*48,238+48*Math.floor(i/9)]
+function reset(){
+ cells=Array(72).fill('rock')
+ for(let [row,col] of [[2,0],[3,6],[5,3]])cells[row*9+col+Math.floor(Math.random()*3)]='star'
+ cells[67]='gift';stars=0;count=0;focus=4;hover=-1;player=[216,160];parts=[];msg='';until=0;won=false
+ $('input').value='';$('#copy').textContent='Copy code'
+}
+function open(i){return i<9||!cells[i-9]||i%9>0&&!cells[i-1]||i%9<8&&!cells[i+1]||i<63&&!cells[i+9]}
+function noise(high){
+ if(!sound||!window.AudioContext)return
+ audio??=new AudioContext()
+ const osc=audio.createOscillator(),gain=audio.createGain(),t=audio.currentTime
+ osc.type=high?'sine':'triangle';osc.frequency.setValueAtTime(high?920:180,t);osc.frequency.exponentialRampToValueAtTime(high?1460:40,t+.1)
+ gain.gain.setValueAtTime(.14,t);gain.gain.exponentialRampToValueAtTime(.001,t+(high?.42:.12))
+ osc.connect(gain).connect(audio.destination);osc.start();osc.stop(t+.45)
+}
+function say(s){msg=s;until=performance.now()+1550;$('#live').textContent=s}
+function mine(i){
+ if(won||!cells[i])return
+ focus=i
+ if(!open(i))return say('Dig a highlighted block first!')
+ let kind=cells[i]
+ if(kind==='gift'&&stars<3)return say('Find all three stars first!')
+ let [x,y]=pos(i)
+ noise(kind!=='rock')
+ if(kind==='gift'){
+ won=true;$('input').value=code;dialog.showModal();return
+ }
+ cells[i]=null;count++;player=[x,y+20];until=0
+ if(kind==='star'){stars++;say(stars===3?'All three! Dig to the present!':'Star found! '+stars+' of 3')}
+ for(let j=0;j<16;j++)parts.push({x,y,vx:Math.random()*8-4,vy:-Math.random()*7,c:kind==='star'?gold:j%2?'#d6eaff':'#ae795b',life:22})
+}
+const palettes=[['#995539','#c77a46','#693741'],['#81473c','#a96549','#532f3c'],['#536685','#7086a0','#364261'],['#424e70','#596b90','#28304f']]
+function tile(i,t){
+ let [x,y]=pos(i);x-=24;y-=24
+ let kind=cells[i],row=Math.floor(i/9),[base,light,dark]=palettes[Math.floor(row/2)]
+ if(!kind){if(i===focus&&document.activeElement===canvas){ctx.strokeStyle=gold;ctx.strokeRect(x+2,y+2,43,43)}return}
+ seed=i*1254+12
+ rect(x,y,47,47,dark);rect(x,y,45,43,base);rect(x,y,45,3,light);rect(x,y,3,43,light)
+ for(let j=0;j<10;j++)rect(x+4+Math.floor(rand()*10)*3,y+5+Math.floor(rand()*11)*3,3+Math.floor(rand()*3)*3,3+Math.floor(rand()*2)*3,j%2?light:dark)
+ if(row===0){
+ rect(x,y,48,12,'#91c9e5');rect(x,y,48,8,snow)
+ for(let j=0;j<4;j++)rect(x+j*12,y+8,9,Math.floor(rand()*4)*3,snow)
+ }else if(kind==='rock'&&rand()<.22){
+ for(let j=0;j<3;j++){let a=x+7+j*11,b=y+9+Math.floor(rand()*5)*4;rect(a,b,8,9,'#13849c');rect(a,b,8,6,'#44ded6');rect(a,b,4,3,snow)}
+ }
+ if(kind!=='rock'){
+ rect(x+3,y+3,41,40,'#22203a')
+ let bob=Math.round(Math.sin(t/270+i)*2)
+ if(kind==='star')star(x+24,y+24+bob);else gift(x+24,y+24+bob)
+ }
+ if(open(i)||i===hover||i===focus){
+ ctx.lineWidth=3;ctx.strokeStyle=i===hover||i===focus?gold:'#92ffe6';ctx.strokeRect(x+1.5,y+1.5,44,44)
+ }
+}
+function draw(t){
+ seed=459;sky()
+ for(let j=0;j<55;j++)rect((rand()*432+t*.009)%432,(rand()*170+t*.026)%166,j%3?2:3,3,snow)
+ rect(0,214,432,386,'#10172d')
+ for(let i=0;i<72;i++)tile(i,t)
+ miner(...player)
+ for(let i=0;i<3;i++)star(24+i*32,191,i<stars)
+ label(t<until?msg:count===0?'Tap the top row to start digging':stars<3?'Mine all 3 stars to unlock the gift':'Dig to the gift and tap to open!',196,14,snow,266)
+ for(let p of parts){rect(p.x,p.y,5,5,p.c);p.x+=p.vx;p.y+=p.vy;p.vy+=.45;p.life--}
+ parts=parts.filter(p=>p.life>0)
+ requestAnimationFrame(draw)
+}
+function target(e){
+ const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)*432/r.width,y=(e.clientY-r.top)*600/r.height
+ return y<214||y>=598?-1:Math.floor(x/48)+9*Math.floor((y-214)/48)
+}
+canvas.onpointermove=e=>hover=target(e)
+canvas.onpointerleave=()=>hover=-1
+canvas.onclick=e=>mine(target(e))
+canvas.onkeydown=e=>{
+ let delta={ArrowUp:-9,ArrowDown:9,ArrowLeft:-1,ArrowRight:1}[e.key]
+ if(delta)focus=Math.max(0,Math.min(71,focus+delta))
+ else if(e.key===' '||e.key==='Enter')mine(focus)
+ else return
+ e.preventDefault();hover=-1
+}
+$('#sound').onclick=e=>{sound=!sound;e.target.textContent=sound?'Sound on':'Sound off';if(sound)noise(true)}
+$('#copy').onclick=async e=>{
+ const field=$('input');field.focus();field.select()
+ try{await navigator.clipboard.writeText(field.value);e.target.textContent='Copied!'}
+ catch{e.target.textContent=document.execCommand('copy')?'Copied!':'Select and copy'}
+}
+dialog.oncancel=e=>e.preventDefault()
+$('#again').onclick=()=>{dialog.close();reset()}
+reset();requestAnimationFrame(draw)
+}</script></html>

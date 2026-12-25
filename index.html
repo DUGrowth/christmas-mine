@@ -22,7 +22,7 @@ async function startGame(){
  try{
  const raw=Uint8Array.from(atob(location.hash.slice(1).replaceAll('-','+').replaceAll('_','/')),c=>c.charCodeAt(0))
  const key=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt'])
- const box=Uint8Array.from(atob('8mWKKRBCoLetjOX1A7rgUGyM+mwOIaaPYAmEu11m5Be+d5/6hdAixdpEE0KbjalvmI4jUXmZ9IMK6TNlXUWOyDg4KocUYgcOZhdny2g='),c=>c.charCodeAt(0))
+ const box=Uint8Array.from(atob('t+sPxvETksyIVOb3/LrVT4sq83ERm4qw+rYlaatvDkpmFEmxCf+aLhJaftZP1Zqh+Gq74IQhj76Xv8xdld0ObF+DgSSXgmAiZwZjOcI='),c=>c.charCodeAt(0))
  const data=await crypto.subtle.decrypt({name:'AES-GCM',iv:box.slice(0,12)},key,box.slice(12))
  const [code,recipient,senders]=JSON.parse(new TextDecoder().decode(data))
  document.title=recipient+'’s Christmas Mine'
@@ -95,12 +95,13 @@ function sky(){
  rect(0,168,432,46,ink)
  label((recipient.toUpperCase()+'’S').split('').join(' '),29,16);title()
 }
-let cells,stars,count,focus,hover,player,parts,msg,until,won,audio,sound=true
+let flash,cells,stars,count,focus,hover,player,parts,msg,until,won,audio,sound=true
 const pos=i=>[24+i%9*48,238+48*Math.floor(i/9)]
 function reset(){
  cells=Array(72).fill('rock')
- for(let [row,col] of [[2,0],[3,6],[5,3]])cells[row*9+col+Math.floor(Math.random()*3)]='star'
- cells[67]='gift';stars=0;count=0;focus=4;hover=-1;player=[216,160];parts=[];msg='';until=0;won=false
+ flash=null
+ for(const first of [9,27,45])cells[first+Math.floor(Math.random()*18)]='star'
+ cells[63+Math.floor(Math.random()*9)]='buried';stars=0;count=0;focus=4;hover=-1;player=[216,160];parts=[];msg='';until=0;won=false
  $('input').value='';$('#copy').textContent='Copy code'
 }
 function open(i){return i<9||!cells[i-9]||i%9>0&&!cells[i-1]||i%9<8&&!cells[i+1]||i<63&&!cells[i+9]}
@@ -118,6 +119,11 @@ function mine(i){
  focus=i
  if(!open(i))return say('Dig a highlighted block first!')
  let kind=cells[i]
+ if(kind==='buried'){
+ cells[i]='gift'
+ noise(true)
+ return say(stars===3?'Present found! Tap it to open!':'Present found! Keep hunting stars!')
+ }
  if(kind==='gift'&&stars<3)return say('Find all three stars first!')
  let [x,y]=pos(i)
  noise(kind!=='rock')
@@ -125,7 +131,7 @@ function mine(i){
  won=true;$('input').value=code;dialog.showModal();return
  }
  cells[i]=null;count++;player=[x,y+20];until=0
- if(kind==='star'){stars++;say(stars===3?'All three! Dig to the present!':'Star found! '+stars+' of 3')}
+ if(kind==='star'){flash={x,y,end:performance.now()+750};stars++;say(stars===3?(cells.includes('gift')?'All three! Tap the present!':'All three! Find the present!'):'Star found! '+stars+' of 3')}
  for(let j=0;j<16;j++)parts.push({x,y,vx:Math.random()*8-4,vy:-Math.random()*7,c:kind==='star'?gold:j%2?'#d6eaff':'#ae795b',life:22})
 }
 const palettes=[['#995539','#c77a46','#693741'],['#81473c','#a96549','#532f3c'],['#536685','#7086a0','#364261'],['#424e70','#596b90','#28304f']]
@@ -139,13 +145,13 @@ function tile(i,t){
  if(row===0){
  rect(x,y,48,12,'#91c9e5');rect(x,y,48,8,snow)
  for(let j=0;j<4;j++)rect(x+j*12,y+8,9,Math.floor(rand()*4)*3,snow)
- }else if(kind==='rock'&&rand()<.22){
+ }else if(rand()<.22){
  for(let j=0;j<3;j++){let a=x+7+j*11,b=y+9+Math.floor(rand()*5)*4;rect(a,b,8,9,'#13849c');rect(a,b,8,6,'#44ded6');rect(a,b,4,3,snow)}
  }
- if(kind!=='rock'){
+ if(kind==='gift'){
  rect(x+3,y+3,41,40,'#22203a')
  let bob=Math.round(Math.sin(t/270+i)*2)
- if(kind==='star')star(x+24,y+24+bob);else gift(x+24,y+24+bob)
+ gift(x+24,y+24+bob)
  }
  if(open(i)||i===hover||i===focus){
  ctx.lineWidth=3;ctx.strokeStyle=i===hover||i===focus?gold:'#92ffe6';ctx.strokeRect(x+1.5,y+1.5,44,44)
@@ -157,8 +163,9 @@ function draw(t){
  rect(0,214,432,386,'#10172d')
  for(let i=0;i<72;i++)tile(i,t)
  miner(...player)
+ if(flash&&t<flash.end)star(flash.x,flash.y-18+(flash.end-t)*.025)
  for(let i=0;i<3;i++)star(24+i*32,191,i<stars)
- label(t<until?msg:count===0?'Tap the top row to start digging':stars<3?'Mine all 3 stars to unlock the gift':'Dig to the gift and tap to open!',196,14,snow,266)
+ label(t<until?msg:count===0?'Tap the top row to start digging':stars<3?'Dig for 3 hidden stars':cells.includes('gift')?'Tap the present to open it!':'Search the bottom row for the gift!',196,14,snow,266)
  for(let p of parts){rect(p.x,p.y,5,5,p.c);p.x+=p.vx;p.y+=p.vy;p.vy+=.45;p.life--}
  parts=parts.filter(p=>p.life>0)
  requestAnimationFrame(draw)

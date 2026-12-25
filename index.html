@@ -11,8 +11,26 @@ dialog::backdrop{background:#030923cc}h1{font:900 27px monospace;color:#ffdc66;m
 input{width:100%;font:bold min(6vw,25px) monospace;text-align:center;padding:12px 0;background:#f0fffe;color:#112341;border:0;margin:0 0 15px}
 #again{background:transparent;border:none;color:#c6e3ff;text-decoration:underline;margin-top:10px}
 .sr{position:absolute;clip-path:inset(100%);width:1px;height:1px;overflow:hidden}
+main{container-type:inline-size}
+#intro{position:absolute;inset:28% 0 0;text-align:center;padding:0 6%;font-size:4.25cqw;line-height:1.28;background:linear-gradient(#102849,#08162d);border-top:1cqw solid #5cadd3}
+#intro h2{font:900 6.5cqw monospace;color:#ffde68;text-shadow:0 .7cqw #823e26;margin:4cqw 0 3cqw}
+#intro ol{margin:0;padding:0;text-align:left;list-style:none}
+#intro li{display:flex;align-items:center;gap:4cqw;min-height:17cqw;border-top:.4cqw solid #2c4764}
+#intro b{flex:none;text-align:center;width:8cqw;line-height:8cqw;font:900 5cqw/8cqw monospace;background:#94ffe0;color:#102340;box-shadow:0 .9cqw #318776}
+#start{font:900 5.5cqw monospace;padding:2.6cqw 8cqw;margin:3cqw 0;border-bottom-width:1.2cqw;box-shadow:0 0 0 .8cqw #060f23}
+#start:hover,#start:focus-visible{background:#fff1a9}
+#intro small{display:block;font-size:3.4cqw;color:#b5d5ef}
 </style>
-<main><canvas width="432" height="600" tabindex="0" aria-label="Christmas Mine. Use arrows to select a block and space to dig. Collect three stars and dig to the present."></canvas><button id="sound">Sound on</button><span class="sr" aria-live="polite" id="live"></span></main>
+<main><canvas inert width="432" height="600" tabindex="0" aria-label="Christmas Mine. Use arrows to select a block and space to dig. Collect three stars and dig to the present."></canvas><button id="sound">Sound on</button><span class="sr" aria-live="polite" id="live"></span><section id="intro" aria-labelledby="guide">
+<h2 id="guide">How to play</h2>
+<ol>
+<li><b>1</b>Tap or click a snowy block at the top to start digging.</li>
+<li><b>2</b>Keep digging through highlighted blocks to find three hidden stars.</li>
+<li><b>3</b>Dig up your present! Once you have all three stars, tap it to open it.</li>
+</ol>
+<button id="start">Start digging!</button>
+<small>Arrow keys to move · Space to dig</small>
+</section></main>
 <dialog><h1>Merry Christmas,<br><span id="name"></span>!</h1><p>With love from <span id="from"></span></p><p style="font-size:24px">£10 Roblox gift card</p>
 <input readonly aria-label="Gift card code"><button id="copy">Copy code</button> <a target="_blank" rel="noreferrer" href="https://www.roblox.com/redeem">Redeem at Roblox</a><br><button id="again">Play again</button></dialog>
 <script>
@@ -22,7 +40,7 @@ async function startGame(){
  try{
  const raw=Uint8Array.from(atob(location.hash.slice(1).replaceAll('-','+').replaceAll('_','/')),c=>c.charCodeAt(0))
  const key=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt'])
- const box=Uint8Array.from(atob('t+sPxvETksyIVOb3/LrVT4sq83ERm4qw+rYlaatvDkpmFEmxCf+aLhJaftZP1Zqh+Gq74IQhj76Xv8xdld0ObF+DgSSXgmAiZwZjOcI='),c=>c.charCodeAt(0))
+ const box=Uint8Array.from(atob('53hWXDQhwJhj5gVXhMOqXToUdcRUIAhRPrLx5fNabcvWQsNdh7Qk4sDSfM6oTMxPwaW85JG+Rp4WFIBHCwbodRcrov7uEiTQI10f658='),c=>c.charCodeAt(0))
  const data=await crypto.subtle.decrypt({name:'AES-GCM',iv:box.slice(0,12)},key,box.slice(12))
  const [code,recipient,senders]=JSON.parse(new TextDecoder().decode(data))
  document.title=recipient+'’s Christmas Mine'
@@ -115,7 +133,7 @@ function noise(high){
 }
 function say(s){msg=s;until=performance.now()+1550;$('#live').textContent=s}
 function mine(i){
- if(won||!cells[i])return
+ if(!intro.hidden||won||!cells[i])return
  focus=i
  if(!open(i))return say('Dig a highlighted block first!')
  let kind=cells[i]
@@ -184,6 +202,12 @@ canvas.onkeydown=e=>{
  else return
  e.preventDefault();hover=-1
 }
+const intro=$('#intro')
+$('#start').onclick=()=>{
+ intro.hidden=true
+ canvas.inert=false
+ canvas.focus({preventScroll:true})
+}
 $('#sound').onclick=e=>{sound=!sound;e.target.textContent=sound?'Sound on':'Sound off';if(sound)noise(true)}
 $('#copy').onclick=async e=>{
  const field=$('input');field.focus();field.select()
@@ -191,6 +215,6 @@ $('#copy').onclick=async e=>{
  catch{e.target.textContent=document.execCommand('copy')?'Copied!':'Select and copy'}
 }
 dialog.oncancel=e=>e.preventDefault()
-$('#again').onclick=()=>{dialog.close();reset()}
+$('#again').onclick=()=>{dialog.close();reset();canvas.focus()}
 reset();requestAnimationFrame(draw)
 }</script></html>
